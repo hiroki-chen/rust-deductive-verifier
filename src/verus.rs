@@ -842,6 +842,7 @@ pub mod install {
         pub branch: Option<String>,
         pub force_reset: bool,
         pub upstream_verus: bool,
+        pub weak_memory: bool,
     }
 
     pub const VERUS_REPO_HTTPS: &str = "https://github.com/asterinas/verus.git";
@@ -1114,13 +1115,22 @@ pub mod install {
         Ok(())
     }
 
+    fn vargo_build_args(release: bool, weak_memory: bool) -> String {
+        let release_flag = if release { "--release " } else { "" };
+        let weak_memory_flag = if weak_memory { " --vstd-weak-memory" } else { "" };
+        format!(
+            "vargo build {}--features singular{}",
+            release_flag, weak_memory_flag
+        )
+    }
+
     #[cfg(target_os = "windows")]
-    pub fn build_verus(release: bool) -> Result<(), DynError> {
+    pub fn build_verus(release: bool, weak_memory: bool) -> Result<(), DynError> {
+        let vargo_args = vargo_build_args(release, weak_memory);
         let mut cmd = executable::get_powershell_command()?;
-        cmd.current_dir(verus_source_dir()).arg("/c").arg(format!(
-            "& '..\\tools\\activate.ps1'; vargo build {} --features singular",
-            if release { "--release" } else { "" }
-        ));
+        cmd.current_dir(verus_source_dir())
+            .arg("/c")
+            .arg(format!("& '..\\tools\\activate.ps1'; {}", vargo_args));
         debug!("{:?}", cmd);
         cmd.status().unwrap_or_else(|e| {
             error!("Failed to build verus: {}", e);
@@ -1141,7 +1151,8 @@ pub mod install {
     }
 
     #[cfg(not(target_os = "windows"))]
-    pub fn build_verus(release: bool) -> Result<(), DynError> {
+    pub fn build_verus(release: bool, weak_memory: bool) -> Result<(), DynError> {
+        let vargo_args = vargo_build_args(release, weak_memory);
         let toolchain = verus_dir().join("rust-toolchain.toml");
         let toolchain_name = toolchain::load_toolchain(&toolchain);
 
@@ -1150,10 +1161,7 @@ pub mod install {
             .env_remove("RUSTUP_TOOLCHAIN")
             .env("RUSTUP_TOOLCHAIN", toolchain_name.clone())
             .arg("-c")
-            .arg(format!(
-                "source ../tools/activate; vargo build {} --features singular",
-                if release { "--release" } else { "" }
-            ));
+            .arg(format!("source ../tools/activate; {}", vargo_args));
         debug!("{:?}", cmd);
         cmd.status().unwrap_or_else(|e| {
             error!("Failed to build verus: {}", e);
@@ -1196,7 +1204,7 @@ pub mod install {
         install_z3()?;
 
         // Build Verus
-        build_verus(options.release)?;
+        build_verus(options.release, options.weak_memory)?;
 
         // Update the workspace toolchain
         toolchain::sync_toolchain(
@@ -1402,7 +1410,7 @@ pub mod install {
         status!("Verus repo updated to the latest version");
 
         // Build Verus
-        build_verus(options.release)?;
+        build_verus(options.release, options.weak_memory)?;
 
         // Update the workspace toolchain
         toolchain::sync_toolchain(

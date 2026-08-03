@@ -29,6 +29,22 @@ pre-commit = "run --manifest-path dv/Cargo.toml --bin pre_commit --"
 cargo dv verify --targets <target1> <target2> ...
 ```
 
+## Optional: weak-memory Verus
+
+To build the Verus toolchain with the weak-memory `vstd` (as an optional
+feature), pass `--weak-memory` to `cargo dv bootstrap` or
+`cargo dv bootstrap --upgrade`. Combined with `--branch` and/or
+`--upstream-verus`, this can pull a Verus branch that supports
+`vargo build --vstd-weak-memory` (e.g. `verus-lang/verus`'s `irc11` branch) and
+build it with weak-memory enabled:
+
+```bash
+cargo dv bootstrap --upgrade --upstream-verus --branch irc11 --weak-memory
+```
+
+Without `--weak-memory`, the default sequential-consistency (SC) atomic
+specifications are built as before.
+
 Optionally, if you want to use the pre-commit hook, you can add the rusty-hook to your project:
 
 ```bash

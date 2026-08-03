@@ -113,6 +113,14 @@ struct BootstrapArgs {
         value_name = "BRANCH_NAME"
     )]
     branch: Option<String>,
+
+    #[arg(
+        long = "weak-memory",
+        help = "Build vstd with weak-memory support (requires a verus branch whose vargo supports `--vstd-weak-memory`, e.g. verus-lang/verus's irc11 branch)",
+        default_value = "false",
+        action = ArgAction::SetTrue
+    )]
+    weak_memory: bool,
 }
 
 #[derive(Parser, Debug)]
@@ -435,6 +443,7 @@ fn bootstrap(args: &BootstrapArgs) -> Result<(), DynError> {
         branch: args.branch.clone(),
         force_reset: args.upgrade,
         upstream_verus: args.upstream_verus,
+        weak_memory: args.weak_memory,
     };
 
     if args.upgrade {
